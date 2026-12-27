@@ -243,9 +243,9 @@ test('coaching: one goal question sets protein and calories, waist and weight tr
   await page.click('#tab-me');
   assert.equal(await page.getAttribute('[data-goal="keep"]', 'aria-pressed'), 'true');
   assert.equal(await page.locator('[data-goal]').count(), 3);
-  assert.match(await page.locator('#v-me').innerText(), /115 g of protein a day \(1\.6 g per kg\) · about 2,200 kcal a day/);
+  assert.match(await page.locator('#v-me').innerText(), /115 g of protein a day \(1\.6 g per kg\)[\s\S]*You burn about 2,350 kcal a day[\s\S]*Your goal: about 2,350 kcal a day \(2,250–2,450\)/);
   await page.click('[data-goal="fat"]');
-  assert.match(await page.locator('#v-me').innerText(), /129 g of protein a day \(1\.8 g per kg\) · about 1,900 kcal a day/);
+  assert.match(await page.locator('#v-me').innerText(), /129 g of protein a day \(1\.8 g per kg\)[\s\S]*Your goal: about 2,050 kcal a day/);
   assert.match(await page.locator('#v-me').innerText(), /doctor or pharmacist/);
   // log today's waist only: weight is kept, waist trend grows
   await page.fill('#wIn', ''); await page.fill('#waIn', '81'); await page.click('#saveBody');
@@ -448,6 +448,30 @@ test('vacation: half break keeps two short workouts, nothing to cook, and the pl
   await page.click('#tab-me'); await page.click('#vacEnd');
   await page.click('#tab-today');
   assert.doesNotMatch(await page.locator('#v-today').innerText(), /Vacation day/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TDEE: age and sex optional, activity from the plan, and the meal plan follows', async () => {
+  const { ctx, page, errors } = await phone({ state: { lang: 'en', setup: { done: true, chrono: 'morning', workDays: [0, 1, 2, 3, 4], leave: '08:00', home: '18:00', trainDays: [0, 2, 6], trainWhen: 'after', trainLen: 45, prepDay: 6, people: 1 }, goal: { type: 'fat', words: '' },
+    body: { unit: 'metric', height: 170, entries: [{ d: '2026-12-01', kg: 71.6 }], bf: null, waist: null } } });
+  await page.click('#tab-me');
+  assert.match(await page.locator('#tdeeCard').innerText(), /You burn about 2,350 kcal a day[\s\S]*Your goal: about 2,050 kcal a day/);
+  assert.equal(await page.getAttribute('[data-act="active"]', 'aria-pressed'), 'true');
+  await page.click('#tdeeCard summary');
+  assert.match(await page.locator('[data-act="active"]').innerText(), /from your plan/);
+  await page.fill('#ageIn', '40'); await page.locator('#ageIn').dispatchEvent('change');
+  await page.click('[data-sex="f"]');
+  assert.match(await page.locator('#tdeeCard').innerText(), /You burn about 2,200 kcal a day[\s\S]*Your goal: about 1,900 kcal a day \(1,800–2,000\)/);
+  await page.click('[data-act="very"]');
+  assert.match(await page.locator('#tdeeCard').innerText(), /You burn about 2,450 kcal a day/);
+  // the day totals use the same goal
+  await page.click('#tab-today');
+  assert.match(await page.locator('#v-today').innerText(), /≈ 2150 goal/);
+  // back to the plan's level: nothing stored
+  await page.click('#tab-me'); await page.click('[data-act="active"]');
+  const b = await page.evaluate(() => JSON.parse(localStorage.getItem('cadence.v1')).body);
+  assert.deepEqual([b.age, b.sex, b.act], [40, 'f', null]);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
