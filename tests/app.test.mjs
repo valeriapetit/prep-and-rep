@@ -475,3 +475,21 @@ test('TDEE: age and sex optional, activity from the plan, and the meal plan foll
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('terms: footer link opens a plain page, French first, nothing to accept, nothing sent', async () => {
+  const { ctx, page, errors } = await phone({ state: { lang: 'en', setup: { done: true, chrono: 'morning', workDays: [0, 1, 2, 3, 4], leave: '08:00', home: '18:00', trainDays: [0, 2, 4], trainWhen: 'after', trainLen: 45, prepDay: 6, people: 1 } } });
+  const out = [];
+  page.on('request', r => { if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url())) out.push(r.url()); });
+  assert.equal(await page.locator('#termsLink').innerText(), 'Conditions · Terms');
+  await page.click('#termsLink');
+  await page.waitForURL(/terms\.html$/);
+  const txt = await page.locator('body').innerText();
+  assert.ok(txt.indexOf('Dernière mise à jour : 29 décembre 2026') < txt.indexOf('Last updated: December 29, 2026'));
+  assert.match(txt, /Pas un avis médical\.[\s\S]*Not medical advice\./);
+  assert.doesNotMatch(txt, /\[date|\[go-live/);
+  assert.equal(await page.locator('input, button, dialog').count(), 0);
+  assert.match(await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content'), /default-src 'none'/);
+  assert.deepEqual(out, []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
