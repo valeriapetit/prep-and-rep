@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Privacy (CAD-5): the browser itself blocks every connection except this site and the optional Open Food Facts lookup, which sends an ingredient name only. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org https://submit.jotform.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Prep &amp; Rep (alpha): your week of meals and workouts, timed to your routine. Free, ad-free, private.">
 <meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)">
@@ -159,6 +159,8 @@ details.fold{border-top:1px solid var(--line);margin-top:8px}details.fold>summar
 .chip.q.some{border-style:dashed}.chip.q.never{text-decoration:line-through;text-decoration-thickness:1.5px}
 .hrow{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;margin:6px 0}.hrow input{width:auto;min-width:0}
 .own{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.own textarea{width:100%;margin-top:8px;font:inherit}
+.rowh{display:flex;align-items:center;justify-content:space-between;gap:8px}.rowh h2{margin:0}#repSheet textarea{width:100%;min-height:120px}.repwarn{font-weight:600}.tick{display:flex;gap:10px;align-items:center;min-height:44px}.tick input[type=checkbox]{width:24px;height:24px;flex:0 0 24px;margin:0;accent-color:var(--primary)}.tick span{font-size:15px}#repSend{width:100%;margin-top:6px}
+#termsNote .glass{margin-bottom:12px}#termsNote ul{margin:6px 0 8px;padding-left:20px}#termsNote li{margin:0 0 4px}.tnrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tnrow .btn{margin-left:auto;width:auto;padding:0 22px}
 .tdee{margin-top:10px;padding:12px;border-radius:var(--radius-lg);background:var(--accent-soft)}.tdee details.fold{margin-top:10px}.agesex{display:flex;gap:12px;align-items:flex-start}.agesex>div:first-child{flex:0 0 88px}.agesex .chips{flex-wrap:nowrap}.agesex .chip{padding-inline:12px}.agesex>div:first-child{flex-basis:76px}
 .tipl{background:var(--accent-soft);border-radius:var(--radius-lg);padding:10px 12px;margin:10px 0 0;font-size:14px;line-height:1.4}.glass>.tipl:first-child{margin:0}
 .trend{margin-top:10px}.trend p{margin:0 0 4px}.spark{display:block;width:100%;height:44px;color:var(--mute)}.trend.waist .spark{color:var(--primary)}.spark circle{fill:currentColor}
@@ -183,6 +185,7 @@ details.fold{border-top:1px solid var(--line);margin-top:8px}details.fold>summar
     <button class="chip" id="tipOpen" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="22" r="3.4" fill="#ff7a59"/><circle cx="24" cy="19" r="3.4" fill="#5f8f6e"/><circle cx="21" cy="27" r="3.4" fill="#e8b64c"/></svg><span data-t="tipJar">Tip jar</span></button>
   </div>
   <main>
+    <div id="termsNote"></div>
     <section id="v-today" aria-labelledby="tab-today"></section>
     <section id="v-week" aria-labelledby="tab-week" hidden></section>
     <section id="v-workouts" aria-labelledby="tab-workouts" hidden></section>
@@ -191,7 +194,7 @@ details.fold{border-top:1px solid var(--line);margin-top:8px}details.fold>summar
   </main>
   <footer>
     <p class="small" data-t="alphaNote">We're in alpha. Prep &amp; Rep works, but it's still very much in early testing: expect rough edges, and please tell me when something's off.</p>
-    <p><a class="link" id="bugLink" href="https://github.com/valeriapetit/prep-and-rep/issues/new/choose" target="_blank" rel="noopener" data-t="bug">Found a bug? Have an idea?</a> · <a class="link" href="roadmap.html" data-t="roadmap">Roadmap</a> · <a class="link" href="terms.html" id="termsLink">Conditions · Terms</a></p>
+    <p><button class="link" id="bugLink" aria-haspopup="dialog" data-t="bug">Found a bug? Have an idea?</button> · <a class="link" href="roadmap.html" data-t="roadmap">Roadmap</a> · <a class="link" href="terms.html" id="termsLink">Conditions · Terms</a></p>
     <p class="small"><span>Prep &amp; Rep</span> <span id="verNum" class="num"></span> · <span data-t="byline">original idea, design and code by Valeria Petit</span></p>
   </footer>
 </div>
@@ -229,6 +232,17 @@ details.fold{border-top:1px solid var(--line);margin-top:8px}details.fold>summar
   </div>
   <p class="small proto" data-t="proto">Prototype: payment links aren't connected yet.</p>
 </div></dialog>
+<dialog class="sheet" id="repSheet" aria-labelledby="repH"><div class="in">
+  <div class="rowh"><h2 id="repH" data-t="bug">Found a bug? Have an idea?</h2><button class="ib" id="repClose" data-tl="close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="chips" role="group" aria-labelledby="repH"><button class="chip" data-rk="Un bogue · A bug" aria-pressed="false" data-t="repBug">A bug</button><button class="chip" data-rk="Une idée · An idea" aria-pressed="false" data-t="repIdea">An idea</button></div>
+  <label class="f" for="repMsg" data-t="repMsgL">What happened, or what's your idea?</label>
+  <textarea id="repMsg" maxlength="4000"></textarea>
+  <p class="small repwarn">⚠️ N’écris pas d’infos de santé · Please don’t include health details</p>
+  <label class="tick"><input type="checkbox" id="repDev"> <span data-t="repDev">Add my browser and screen size (helps with bugs)</span></label>
+  <p class="small mute" data-t="repWhat">Only what you write, the app version and, if ticked, your browser and screen go to my private form, when you press Send. No name, no email.</p>
+  <button class="btn" id="repSend" data-t="repSend">Send</button>
+  <p class="small" id="repOut" role="status" aria-live="polite"></p>
+</div></dialog>
 <div class="toast" id="thanks" role="status" hidden><span aria-hidden="true">🙏</span><p data-t="thanks">Thank you! Every tip helps keep Prep &amp; Rep free.</p><button class="ib" id="thanksX" aria-label="Close">✕</button></div>
 <div class="toast" id="toast" role="status" hidden><p id="toastTxt"></p></div>
 
@@ -237,8 +251,7 @@ details.fold{border-top:1px solid var(--line);margin-top:8px}details.fold>summar
 <script>
 'use strict';
 /* Version: "alpha 0.N", N goes up by one with every release that goes live. Shown at the bottom and in bug reports. */
-const APP_VERSION='alpha 0.3';
-const REPO='valeriapetit/prep-and-rep';
+const APP_VERSION='alpha 0.4';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’`]/g,"'");
@@ -248,7 +261,7 @@ const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const L={
 en:{tipJar:'Tip jar',today:'Today',week:'Week',recipes:'Recipes',me:'Me',close:'Close',
  alphaNote:"We're in alpha. Prep & Rep works, but it's still very much in early testing: expect rough edges, and please tell me when something's off.",
- bug:'Found a bug? Have an idea?',roadmap:'Roadmap',byline:'original idea, design and code by Valeria Petit',
+ bug:'Found a bug? Have an idea?',repBug:'A bug',repIdea:'An idea',repMsgL:'What happened, or what’s your idea?',repDev:'Add my browser and screen size (helps with bugs)',repWhat:'Only what you write, the app version and, if ticked, your browser and screen go to my private form, when you press Send. No name, no email.',repSend:'Send',repNeed:'Pick bug or idea, and write a few words.',repSending:'Sending…',repSent:'Sent. Thank you! 🙏',repFail:'Couldn’t send. Check your connection and try again.',roadmap:'Roadmap',byline:'original idea, design and code by Valeria Petit',
  tipText:"I make Prep & Rep in my spare time: free, ad-free, no big tech. It stays free as long as it costs me nothing but time. Had a good week? Chip in for my next grocery run!",
  payNote:'In Canada? Interac e‑Transfer is best. PayPal is for other currencies.',etSend:'Send',etFrom:'from your bank app to:',autoDep:'Auto-deposit: no security question needed.',
  proto:"Prototype: payment links aren't connected yet.",thanks:'Thank you! Every tip helps keep Prep & Rep free.',other:'Other',show:'Show',copy:'Copy',copied:'Copied ✓',ppSoon:'PayPal · soon',
@@ -283,7 +296,7 @@ en:{tipJar:'Tip jar',today:'Today',week:'Week',recipes:'Recipes',me:'Me',close:'
  suppDoc:'General information only, not advice. Check with a doctor or pharmacist before starting or mixing supplements, especially with medication, pregnancy or a health condition.',
  people:'Cooking for',peopleN:'{n} person|{n} people',
  program:'Program',progAB:'Simple strength A/B',progOwn:'My own program',ownH:'One box per session, one exercise per line, like “Squat 3×8”. Sessions take turns on your workout days, in order.',ownSess:'Session {n}',ownNameL:'Name of session {n}',ownExL:'Exercises of session {n}',ownPh:'Squat 3×8\nBench press 3×10\nPlank 3×45 s',ownAdd:'Add a session',progSoon:'Adding your own program is coming soon (see Roadmap).',
- backup:'Save a copy of my data',restore:'Restore from a copy',backupH:'Changing phones, or clearing the browser? Save a copy as a file (in Files, iCloud or an email to yourself), then open it on the new phone with “Restore”.',backupName:'prep-rep-copy',restored:'Your data is back ✓',restoreBad:'That file isn’t a Prep & Rep copy.',restoreArm:'Tap again: this replaces what’s on this phone',privacy:'Privacy',privacyText:'Everything you enter stays on this phone, in this browser. No account, nothing sent to me, no tracking. Health numbers never leave your phone.',
+ backup:'Save a copy of my data',restore:'Restore from a copy',backupH:'Changing phones, or clearing the browser? Save a copy as a file (in Files, iCloud or an email to yourself), then open it on the new phone with “Restore”.',backupName:'prep-rep-copy',restored:'Your data is back ✓',restoreBad:'That file isn’t a Prep & Rep copy.',restoreArm:'Tap again: this replaces what’s on this phone',privacy:'Privacy',privacyText:'Everything you enter stays on this phone, in this browser. No account, no tracking, and nothing is sent to me unless you send a report. Health numbers never leave your phone.',
  erase:'Erase all my data on this phone',eraseArm:'Tap again to erase everything',erased:'Everything is erased.',
  language:'Language',
  s1:'Morning or night person?',s1h:'It helps me place workouts on days off and your evening reminders.',
@@ -295,7 +308,7 @@ en:{tipJar:'Tip jar',today:'Today',week:'Week',recipes:'Recipes',me:'Me',close:'
  leftHome:'Back home',none:'—'},
 fr:{tipJar:'Pourboire',today:"Aujourd'hui",week:'Semaine',recipes:'Recettes',me:'Moi',close:'Fermer',
  alphaNote:"On est en alpha. Prep & Rep fonctionne, mais c'est encore en plein test : attends-toi à des petits pépins, et dis-moi quand quelque chose cloche.",
- bug:'Un bogue ? Une idée ?',roadmap:'Feuille de route',byline:'idée, design et code originaux de Valeria Petit',
+ bug:'Un bogue ? Une idée ?',repBug:'Un bogue',repIdea:'Une idée',repMsgL:'Que s’est-il passé, ou quelle est ton idée ?',repDev:'Ajouter mon navigateur et la taille de mon écran (utile pour un bogue)',repWhat:'Seuls ce que tu écris, la version de l’app et, si tu coches, ton navigateur et ton écran vont à mon formulaire privé, quand tu appuies sur Envoyer. Pas de nom, pas de courriel.',repSend:'Envoyer',repNeed:'Choisis bogue ou idée, et écris quelques mots.',repSending:'Envoi…',repSent:'Envoyé. Merci ! 🙏',repFail:'Envoi impossible. Vérifie ta connexion et réessaie.',roadmap:'Feuille de route',byline:'idée, design et code originaux de Valeria Petit',
  tipText:"Je fais Prep & Rep dans mes temps libres : gratuit, sans pub, sans géant du web. Ça reste gratuit tant que ça ne me coûte que du temps. Bonne semaine ? Contribue à ma prochaine épicerie !",
  payNote:'Au Canada ? Le virement Interac est idéal. PayPal, pour les autres devises.',etSend:'Envoie',etFrom:'depuis ton appli bancaire à :',autoDep:'Dépôt automatique : pas de question de sécurité.',
  proto:'Prototype : les liens de paiement ne sont pas encore branchés.',thanks:'Merci ! Chaque pourboire aide à garder Prep & Rep gratuit.',other:'Autre',show:'Voir',copy:'Copier',copied:'Copié ✓',ppSoon:'PayPal · bientôt',
@@ -330,7 +343,7 @@ fr:{tipJar:'Pourboire',today:"Aujourd'hui",week:'Semaine',recipes:'Recettes',me:
  suppDoc:"Information générale seulement, pas un conseil. Vérifie avec un médecin ou un pharmacien avant de commencer ou de combiner des suppléments, surtout avec des médicaments, une grossesse ou un problème de santé.",
  people:'Je cuisine pour',peopleN:'{n} personne|{n} personnes',
  program:'Programme',progAB:'Force simple A/B',progOwn:'Mon propre programme',ownH:'Une boîte par séance, un exercice par ligne, comme « Squat 3×8 ». Les séances se suivent dans l’ordre, tes jours d’entraînement.',ownSess:'Séance {n}',ownNameL:'Nom de la séance {n}',ownExL:'Exercices de la séance {n}',ownPh:'Squat 3×8\nDéveloppé couché 3×10\nPlanche 3×45 s',ownAdd:'Ajouter une séance',progSoon:'Ajouter ton propre programme s’en vient (voir la feuille de route).',
- backup:'Enregistrer une copie de mes données',restore:'Restaurer une copie',backupH:'Tu changes de téléphone ou tu vides le navigateur ? Enregistre une copie dans un fichier (Fichiers, iCloud ou un courriel à toi-même), puis ouvre-la sur le nouveau téléphone avec « Restaurer ».',backupName:'prep-rep-copie',restored:'Tes données sont de retour ✓',restoreBad:'Ce fichier n’est pas une copie de Prep & Rep.',restoreArm:'Touche encore : ça remplace ce qui est sur ce téléphone',privacy:'Confidentialité',privacyText:"Tout ce que tu entres reste sur ce téléphone, dans ce navigateur. Pas de compte, rien ne m'est envoyé, aucun pistage. Tes données de santé ne quittent jamais ton téléphone.",
+ backup:'Enregistrer une copie de mes données',restore:'Restaurer une copie',backupH:'Tu changes de téléphone ou tu vides le navigateur ? Enregistre une copie dans un fichier (Fichiers, iCloud ou un courriel à toi-même), puis ouvre-la sur le nouveau téléphone avec « Restaurer ».',backupName:'prep-rep-copie',restored:'Tes données sont de retour ✓',restoreBad:'Ce fichier n’est pas une copie de Prep & Rep.',restoreArm:'Touche encore : ça remplace ce qui est sur ce téléphone',privacy:'Confidentialité',privacyText:"Tout ce que tu entres reste sur ce téléphone, dans ce navigateur. Pas de compte, aucun pistage, et rien ne m'est envoyé sauf si tu envoies un rapport. Tes données de santé ne quittent jamais ton téléphone.",
  erase:'Effacer toutes mes données sur ce téléphone',eraseArm:'Touche encore pour tout effacer',erased:'Tout est effacé.',
  language:'Langue',
  s1:'Du matin ou du soir ?',s1h:'Ça m’aide à placer tes entraînements les jours de congé et tes rappels du soir.',
@@ -345,12 +358,17 @@ fr:{tipJar:'Pourboire',today:"Aujourd'hui",week:'Semaine',recipes:'Recettes',me:
 /* ---------- saved on this phone only ---------- */
 const KEY='cadence.v1';
 const DEF={lang:null,setup:{done:false,chrono:'morning',workDays:[0,1,2,3,4],leave:'08:00',home:'18:00',trainDays:[0,2,4],trainWhen:'after',trainWhere:'home',trainLen:45,prepDay:6,people:1,hours:{}},
-  goal:{type:'keep',words:''},body:{unit:'metric',height:null,entries:[],bf:null,waist:null,age:null,sex:null,act:null},supps:[],mine:[],foods:[],plans:{},program:'ab',own:[],vac:null,wo:{},isw:{},eat:{diet:'all',allergy:[],foods:{}}};
+  goal:{type:'keep',words:''},body:{unit:'metric',height:null,entries:[],bf:null,waist:null,age:null,sex:null,act:null},supps:[],mine:[],foods:[],plans:{},program:'ab',own:[],vac:null,wo:{},isw:{},eat:{diet:'all',allergy:[],foods:{}},termsSeen:null};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const addDaysQ=(date,n)=>{const d=new Date(date);d.setDate(d.getDate()+n);return d};
 const ymdQ=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.setup){const d=clone(DEF);for(const k in d){if(s[k]!==undefined)d[k]=(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))?{...d[k],...s[k]}:s[k]}return d}}catch{}return clone(DEF)}
+let HAD=false;try{HAD=!!localStorage.getItem(KEY)}catch{}
 let S=load();
+/* Terms change notice: TERMS_V must match <meta name="terms-version"> in terms.html (a test checks). */
+const TERMS_V='2026-12-31',TERMS_PREV='2026-12-29';
+const TERMS_RECAP=[['Les rapports de bogue vont maintenant à un formulaire privé.','Bug reports now go to a private form.']];
+if(!S.termsSeen){S.termsSeen=HAD?TERMS_PREV:TERMS_V;if(!HAD)save()}   // first visit ever: save quietly, show nothing
 const GOALS=['fat','keep','muscle'];if(!GOALS.includes(S.goal.type))S.goal.type='keep';   // older goals (stronger, energy, stay) become keep
 /* S.wo holds changes to single workouts, by date: {skip:true} | {add:true} (moved here) | {at:'19:00'} | {done:true} */
 {const old=ymdQ(addDaysQ(new Date(),-70));for(const k in S.wo)if(k<old)delete S.wo[k]}
@@ -718,7 +736,7 @@ function render(){document.documentElement.lang=lang;
   document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
   $('langBtn').textContent=lang==='fr'?'EN':'FR';$('langBtn').lang=lang==='fr'?'en':'fr';$('langBtn').setAttribute('aria-label',lang==='fr'?'English':'Français');
   $('verNum').textContent=APP_VERSION;
-  $('bugLink').href=`https://github.com/${REPO}/issues/new?template=bug_report.yml&version=${encodeURIComponent(APP_VERSION)}`;
+  termsNote();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
   for(const v of ['today','week','workouts','recipes','me'])$('v-'+v).hidden=v!==tab;
   ({today:vToday,week:vWeek,workouts:vWorkouts,recipes:vRecipes,me:vMe})[tab]();drawTip()}
@@ -1090,6 +1108,21 @@ function finishSetup(){if(draft._goal)S.goal.type=draft._goal;delete draft._goal
 
 /* ---------- sheets grow from the button that opened them ---------- */
 let opener=null;
+function termsNote(){const el=$('termsNote');if(!el)return;
+  if(!(S.termsSeen<TERMS_V)){el.innerHTML='';return}
+  el.innerHTML=`<div class="glass" role="region" aria-labelledby="tnH"><div class="rowh"><h2 id="tnH" style="font-size:17px">Nouveautés dans les conditions · What changed in the terms</h2><button class="ib" id="tnX" aria-label="${t('close')}">✕</button></div>
+   <ul>${TERMS_RECAP.map(([f,e])=>`<li><span lang="fr">${esc(f)}</span> · <span lang="en">${esc(e)}</span></li>`).join('')}</ul>
+   <div class="tnrow"><a class="link" href="terms.html">Lire tout · Read it all</a><button class="btn" id="tnOk">OK</button></div></div>`;
+  const done=()=>{S.termsSeen=TERMS_V;save();termsNote()};$('tnX').onclick=done;$('tnOk').onclick=done}
+let repKind='';
+function sendReport(){const msg=$('repMsg').value.trim(),out=$('repOut');
+  if(!repKind||!msg){out.textContent=t('repNeed');return}
+  const fd=new FormData();fd.append('formID','263645590667066');fd.append('q2_radio0',repKind);fd.append('q3_textarea1',msg);fd.append('q4_textbox2',APP_VERSION);
+  if($('repDev').checked)fd.append('q5_textbox3',`${navigator.userAgent} · ${screen.width}×${screen.height} @${devicePixelRatio}x · ${innerWidth}×${innerHeight}`);
+  out.textContent=t('repSending');$('repSend').disabled=true;
+  (window.__cadenceFetch||fetch)('https://submit.jotform.com/submit/263645590667066',{method:'POST',mode:'no-cors',body:fd})
+   .then(()=>{out.textContent=t('repSent');$('repMsg').value='';repKind='';document.querySelectorAll('[data-rk]').forEach(b=>b.setAttribute('aria-pressed','false'))},()=>{out.textContent=t('repFail')})
+   .finally(()=>{$('repSend').disabled=false})}
 function showSheet(d){opener=document.activeElement;if(!d.open)d.showModal()}
 function closeSheets(){document.querySelectorAll('dialog[open]').forEach(d=>d.close())}
 document.querySelectorAll('dialog.sheet').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d&&d.id!=='setup'||e.target.closest('[data-close]'))d.close()});
@@ -1159,6 +1192,8 @@ let tipT=0,tipLeftAt=0,thanksT;function tipAway(){tipT=Date.now();tipLeftAt=0}
 function thanks(){if($('tipSheet').open)$('tipSheet').close();$('thanks').hidden=false;clearTimeout(thanksT);thanksT=setTimeout(()=>{$('thanks').hidden=true},8000)}
 $('thanksX').onclick=()=>{$('thanks').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(!tipT)return;if(document.hidden){tipLeftAt=Date.now();return}const away=tipLeftAt?Date.now()-tipLeftAt:0;if(Date.now()-tipT<30*60000&&away>=3000){tipT=0;thanks()}});
+$('bugLink').onclick=()=>{$('repOut').textContent='';showSheet($('repSheet'))};$('repClose').onclick=()=>$('repSheet').close();$('repSend').onclick=sendReport;
+document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{repKind=b.dataset.rk;document.querySelectorAll('[data-rk]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 $('tipOpen').onclick=()=>showSheet($('tipSheet'));$('tipClose').onclick=()=>$('tipSheet').close();
 
 /* ---------- start ---------- */

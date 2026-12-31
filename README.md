@@ -6,7 +6,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 👉 **Try it:** https://valeriapetit.github.io/prep-and-rep/ (open on your phone; add it to your home screen)
 
 > ⚠️ **Alpha prototype.** Things will break, macros are estimates, and nothing here is medical advice.
-> Found a bug or have an idea? Use **"Found a bug? Have an idea?"** at the bottom of the app, or open an [issue](../../issues/new/choose).
+> Found a bug or have an idea? Use **"Found a bug? Have an idea?"** at the bottom of the app: it goes to a private form. Please keep health details out of public GitHub issues.
 
 Current version: **alpha 0.1** (shown at the bottom of the app and added to every report).
 

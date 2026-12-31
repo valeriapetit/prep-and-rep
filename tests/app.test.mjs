@@ -305,7 +305,7 @@ test('privacy: with health numbers saved, a tour of every tab sends nothing anyw
   await page.click('#tab-week'); await page.click('[data-wk="1"]');
   assert.deepEqual(out, []);
   const csp = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
-  assert.match(csp, /connect-src 'self' https:\/\/world\.openfoodfacts\.org;/);
+  assert.match(csp, /connect-src 'self' https:\/\/world\.openfoodfacts\.org https:\/\/submit\.jotform\.com;/);
   // the browser itself refuses any other host
   const blocked = await page.evaluate(() => fetch('https://example.com/x').then(() => 'sent', () => 'blocked'));
   assert.equal(blocked, 'blocked');
@@ -484,12 +484,66 @@ test('terms: footer link opens a plain page, French first, nothing to accept, no
   await page.click('#termsLink');
   await page.waitForURL(/terms\.html$/);
   const txt = await page.locator('body').innerText();
-  assert.ok(txt.indexOf('Dernière mise à jour : 29 décembre 2026') < txt.indexOf('Last updated: December 29, 2026'));
+  assert.ok(txt.indexOf('Dernière mise à jour : 31 décembre 2026') < txt.indexOf('Last updated: December 31, 2026'));
   assert.match(txt, /Pas un avis médical\.[\s\S]*Not medical advice\./);
   assert.doesNotMatch(txt, /\[date|\[go-live/);
   assert.equal(await page.locator('input, button, dialog').count(), 0);
   assert.match(await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content'), /default-src 'none'/);
   assert.deepEqual(out, []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('reports: a small private form, sent only on Send, with no health data', async () => {
+  const { ctx, page, errors } = await phone({ state: { lang: 'fr', setup: { done: true, chrono: 'morning', workDays: [0, 1, 2, 3, 4], leave: '08:00', home: '18:00', trainDays: [0, 2, 4], trainWhen: 'after', trainLen: 45, prepDay: 6, people: 1 }, termsSeen: '2026-12-31',
+    body: { unit: 'metric', height: 170, entries: [{ d: '2026-12-01', kg: 71.6 }], bf: 25, waist: 81 } } });
+  const sent = [], out = [];
+  page.on('request', r => { if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url())) out.push(r.url()); });
+  await page.route('https://submit.jotform.com/**', async route => { sent.push(route.request().postData() || ''); await route.fulfill({ status: 200, body: 'ok' }); });
+  await page.click('#bugLink');
+  assert.match(await page.locator('#repSheet').innerText(), /N’écris pas d’infos de santé · Please don’t include health details/);
+  assert.deepEqual(out, []);                                // opening the form sends nothing
+  await page.click('#repSend');
+  assert.match(await page.locator('#repOut').innerText(), /Choisis bogue ou idée/);
+  assert.equal(sent.length, 0);
+  await page.click('[data-rk="Un bogue · A bug"]');
+  await page.fill('#repMsg', 'Le bouton OK ne répond pas');
+  await page.click('#repSend');
+  await page.waitForFunction(() => /Envoyé/.test(document.getElementById('repOut').textContent));
+  assert.equal(sent.length, 1);
+  const body = sent[0];
+  for (const f of ['name="formID"', '263645590667066', 'name="q2_radio0"', 'Un bogue · A bug', 'name="q3_textarea1"', 'Le bouton OK ne répond pas', 'name="q4_textbox2"', 'alpha 0.4']) assert.ok(body.includes(f), f);
+  assert.ok(!body.includes('q5_textbox3'), 'no browser info unless ticked');
+  for (const h of ['71.6', '81', 'cadence']) assert.ok(!body.includes(h), 'no stored data: ' + h);
+  // ticking the box adds browser and screen
+  await page.click('[data-rk="Une idée · An idea"]'); await page.fill('#repMsg', 'Une idée'); await page.check('#repDev'); await page.click('#repSend');
+  await page.waitForFunction(() => /Envoyé/.test(document.getElementById('repOut').textContent) && !document.getElementById('repSend').disabled);
+  await page.waitForTimeout(100);
+  assert.equal(sent.length, 2); assert.ok(sent[1].includes('name="q5_textbox3"'));
+  assert.deepEqual(out.filter(u => !u.startsWith('https://submit.jotform.com/submit/263645590667066')), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('terms notice: quiet on a first visit, a small card once when the terms change', async () => {
+  const meta = (await import('node:fs')).readFileSync(new URL('../terms.html', import.meta.url), 'utf8').match(/name="terms-version" content="([^"]+)"/)[1];
+  const src = (await import('node:fs')).readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(src.includes(`TERMS_V='${meta}'`), 'app and terms.html carry the same terms version');
+  // first visit ever: nothing shown, version saved
+  { const { ctx, page } = await phone({ state: null });
+    assert.equal(await page.locator('#termsNote .glass').count(), 0);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cadence.v1') || '{}').termsSeen), meta);
+    await ctx.close(); }
+  // someone who used the app before: the card shows once, no modal
+  const { ctx, page, errors } = await phone({ state: { lang: 'en', setup: { done: true, chrono: 'morning', workDays: [0, 1, 2, 3, 4], leave: '08:00', home: '18:00', trainDays: [0, 2, 4], trainWhen: 'after', trainLen: 45, prepDay: 6, people: 1 } } });
+  const card = page.locator('#termsNote');
+  assert.match(await card.innerText(), /Nouveautés dans les conditions · What changed in the terms[\s\S]*Les rapports de bogue vont maintenant à un formulaire privé\. · Bug reports now go to a private form\.[\s\S]*Lire tout · Read it all/);
+  assert.equal(await page.getAttribute('#termsNote a', 'href'), 'terms.html');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await page.click('#tnOk');
+  assert.equal(await card.locator('.glass').count(), 0);
+  await page.reload();
+  assert.equal(await page.locator('#termsNote .glass').count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
